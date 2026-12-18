@@ -2,3 +2,7 @@
 *.bat text eol=crlf
 *.png binary
 *.jar binary
+build/** filter=lfs diff=lfs merge=lfs -text
+.dart_tool/** filter=lfs diff=lfs merge=lfs -text
+android/.gradle/** filter=lfs diff=lfs merge=lfs -text
+android/build/** filter=lfs diff=lfs merge=lfs -text

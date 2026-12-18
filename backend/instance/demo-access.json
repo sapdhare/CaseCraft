@@ -1,0 +1,14 @@
+{
+  "admin": {
+    "email": "admin@casecraft.local",
+    "password": "7SmdxHVRvhs0G5WnZHKZ9Lz8rqEqzJTr",
+    "id": "f2694b2c-deb4-4f0a-b6c2-8d9fbb22f8aa",
+    "totp_secret": "5WVH6GKJPE2PBOO7W2LTRKLGNGGLF3R3",
+    "totp_uri": "otpauth://totp/CaseCraft%20Local%20Demo:admin%40casecraft.local?secret=5WVH6GKJPE2PBOO7W2LTRKLGNGGLF3R3&issuer=CaseCraft%20Local%20Demo"
+  },
+  "office": {
+    "email": "office@casecraft.local",
+    "password": "6NRoREIDURoieQW7oGjgif-Cvv-OZvpl",
+    "id": "6d5d408c-fdd9-4a8a-a923-33e177e8111f"
+  }
+}
