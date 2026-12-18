@@ -1,0 +1,5 @@
+# Copy to key.properties only after creating your publisher-owned upload key.
+storeFile=/absolute/path/to/upload.jks
+storePassword=YOUR_PRIVATE_STORE_PASSWORD
+keyAlias=upload
+keyPassword=YOUR_PRIVATE_KEY_PASSWORD

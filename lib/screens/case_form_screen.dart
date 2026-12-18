@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/case_model.dart';
@@ -13,7 +13,15 @@ class CaseFormScreen extends StatefulWidget {
   State<CaseFormScreen> createState() => _CaseFormScreenState();
 }
 
-class _CaseFormScreenState extends State<CaseFormScreen> {
+class _CaseFormScreenState extends State<CaseFormScreen>
+    with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && mounted) {
+      setState(() => _showPassword = false);
+    }
+  }
+
   final _form = GlobalKey<FormState>();
   late final Map<String, TextEditingController> c;
   String type = courtCase;
@@ -21,6 +29,7 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
   DateTime? hearing;
   bool _showPassword = false;
   bool _saving = false;
+  late final int _generation = context.read<AppState>().generation;
 
   bool get _court => type == courtCase;
   bool get _tax => type == incomeTaxCase;
@@ -28,6 +37,7 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final x = widget.existing;
     c = {
       'title': x?.caseTitle ?? '',
@@ -52,10 +62,12 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
     type = x?.type ?? courtCase;
   }
 
-  String _plain(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+  String _plain(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final v in c.values) {
       v.dispose();
     }
@@ -78,21 +90,57 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(value: courtCase, label: Text('Court'), icon: Icon(Icons.account_balance_rounded)),
-                  ButtonSegment(value: incomeTaxCase, label: Text('Income Tax'), icon: Icon(Icons.receipt_long_rounded)),
-                  ButtonSegment(value: otherMatter, label: Text('Other'), icon: Icon(Icons.assignment_rounded)),
+                  ButtonSegment(
+                    value: courtCase,
+                    label: Text('Court'),
+                    icon: Icon(Icons.account_balance_rounded),
+                  ),
+                  ButtonSegment(
+                    value: incomeTaxCase,
+                    label: Text('Income Tax'),
+                    icon: Icon(Icons.receipt_long_rounded),
+                  ),
+                  ButtonSegment(
+                    value: otherMatter,
+                    label: Text('Other'),
+                    icon: Icon(Icons.assignment_rounded),
+                  ),
                 ],
                 selected: {type},
                 onSelectionChanged: (v) => setState(() => type = v.first),
               ),
               const SizedBox(height: 22),
               _section('Client'),
-              _field('Client name', 'client', required: true, caps: TextCapitalization.words),
+              _field(
+                'Client name',
+                'client',
+                required: true,
+                caps: TextCapitalization.words,
+              ),
               const SizedBox(height: 12),
-              _field('Mobile number', 'clientContact', keyboard: TextInputType.phone, validator: (v) => v.isEmpty || isValidPhone(v) ? null : 'Enter a valid phone number'),
+              _field(
+                'Mobile number',
+                'clientContact',
+                keyboard: TextInputType.phone,
+                validator: (v) => v.isEmpty || isValidPhone(v)
+                    ? null
+                    : 'Enter a valid phone number',
+              ),
               if (_tax) ...[
                 const SizedBox(height: 12),
-                _field('PAN number', 'pan', required: true, caps: TextCapitalization.characters, maxLength: 10, formatters: [FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')), _UpperCase()], validator: (v) => isValidPan(v) ? null : 'PAN looks like ABCDE1234F'),
+                _field(
+                  'PAN number',
+                  'pan',
+                  required: true,
+                  caps: TextCapitalization.characters,
+                  maxLength: 10,
+                  formatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
+                    _UpperCase(),
+                  ],
+                  validator: (v) =>
+                      isValidPan(v) ? null : 'PAN looks like ABCDE1234F',
+                ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: c['panPassword'],
@@ -103,13 +151,31 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
                   decoration: fieldDecoration(
                     'Income-tax portal password',
                     hint: 'Stored encrypted on this phone only',
-                    suffixIcon: IconButton(tooltip: _showPassword ? 'Hide password' : 'Show password', icon: Icon(_showPassword ? Icons.visibility_off_rounded : Icons.visibility_rounded), onPressed: _togglePassword),
+                    suffixIcon: IconButton(
+                      tooltip: _showPassword
+                          ? 'Hide password'
+                          : 'Show password',
+                      icon: Icon(
+                        _showPassword
+                            ? Icons.visibility_off_rounded
+                            : Icons.visibility_rounded,
+                      ),
+                      onPressed: _togglePassword,
+                    ),
                   ),
                 ),
               ],
               const SizedBox(height: 22),
               _section(_tax ? 'Income-tax matter' : 'Case'),
-              _field(_tax ? 'Matter title' : 'Case title', 'title', required: true, hint: _tax ? 'ITR AY 2025-26 / Notice u/s 143(2)' : 'Sharma v. State', caps: TextCapitalization.sentences),
+              _field(
+                _tax ? 'Matter title' : 'Case title',
+                'title',
+                required: true,
+                hint: _tax
+                    ? 'ITR AY 2025-26 / Notice u/s 143(2)'
+                    : 'Sharma v. State',
+                caps: TextCapitalization.sentences,
+              ),
               const SizedBox(height: 12),
               _field(_tax ? 'Reference / notice no.' : 'Case number', 'number'),
               const SizedBox(height: 12),
@@ -127,7 +193,22 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
                     : null,
                 caps: TextCapitalization.sentences,
               ),
-              if (_court) ...[const SizedBox(height: 12), _field('Opposite party', 'opponent', caps: TextCapitalization.words), const SizedBox(height: 12), _field('Opposing advocate', 'opponentAdvocate', caps: TextCapitalization.words), const SizedBox(height: 12), _field('Sections / laws', 'sections')],
+              if (_court) ...[
+                const SizedBox(height: 12),
+                _field(
+                  'Opposite party',
+                  'opponent',
+                  caps: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+                _field(
+                  'Opposing advocate',
+                  'opponentAdvocate',
+                  caps: TextCapitalization.words,
+                ),
+                const SizedBox(height: 12),
+                _field('Sections / laws', 'sections'),
+              ],
               const SizedBox(height: 22),
               _section(
                 _court
@@ -159,30 +240,82 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
               if (old != null && _court)
                 const Padding(
                   padding: EdgeInsets.only(top: 6, left: 4),
-                  child: Text('Moved to another court? Use Transfer on the case page to keep the history.', style: TextStyle(fontSize: 11.5, color: muted)),
+                  child: Text(
+                    'Moved to another court? Use Transfer on the case page to keep the history.',
+                    style: TextStyle(fontSize: 11.5, color: muted),
+                  ),
                 ),
               const SizedBox(height: 12),
-              _field(_tax ? 'Next step / purpose' : 'Hearing purpose', 'purpose', caps: TextCapitalization.sentences),
+              _field(
+                _tax ? 'Next step / purpose' : 'Hearing purpose',
+                'purpose',
+                caps: TextCapitalization.sentences,
+              ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Expanded(child: _dateTile(_tax ? 'Filed / received' : 'Filing date', filing, (d) => setState(() => filing = d), onClear: () => setState(() => filing = null))),
+                  Expanded(
+                    child: _dateTile(
+                      _tax ? 'Filed / received' : 'Filing date',
+                      filing,
+                      (d) => setState(() => filing = d),
+                      onClear: () => setState(() => filing = null),
+                    ),
+                  ),
                   const SizedBox(width: 12),
-                  Expanded(child: _dateTile(_tax ? 'Next date' : 'Next hearing', hearing, (d) => setState(() => hearing = d), onClear: () => setState(() => hearing = null))),
+                  Expanded(
+                    child: _dateTile(
+                      _tax ? 'Next date' : 'Next hearing',
+                      hearing,
+                      (d) => setState(() => hearing = d),
+                      onClear: () => setState(() => hearing = null),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 22),
               _section('Fees'),
-              _field('Fee quoted to client', 'totalFee', keyboard: const TextInputType.numberWithOptions(decimal: true), prefix: '₹ ', validator: _amountValidator),
+              _field(
+                'Fee quoted to client',
+                'totalFee',
+                keyboard: const TextInputType.numberWithOptions(decimal: true),
+                prefix: '₹ ',
+                validator: _amountValidator,
+              ),
               const SizedBox(height: 12),
-              if (old == null) _field('Received now (optional)', 'received', keyboard: const TextInputType.numberWithOptions(decimal: true), prefix: '₹ ', validator: _amountValidator) else Text('Received so far ${rupees(old.feeReceived)} • add more payments from the case page.', style: const TextStyle(fontSize: 12, color: muted)),
+              if (old == null)
+                _field(
+                  'Received now (optional)',
+                  'received',
+                  keyboard: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefix: '₹ ',
+                  validator: _amountValidator,
+                )
+              else
+                Text(
+                  'Received so far ${rupees(old.feeReceived)} • add more payments from the case page.',
+                  style: const TextStyle(fontSize: 12, color: muted),
+                ),
               const SizedBox(height: 22),
               _section('Notes'),
-              _field('Practice notes', 'notes', maxLines: 5, caps: TextCapitalization.sentences),
+              _field(
+                'Practice notes',
+                'notes',
+                maxLines: 5,
+                caps: TextCapitalization.sentences,
+              ),
               const SizedBox(height: 26),
               FilledButton.icon(
                 onPressed: _saving ? null : _save,
-                icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_rounded),
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check_rounded),
                 label: Text(old == null ? 'Save case' : 'Save changes'),
               ),
             ],
@@ -192,24 +325,44 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
     );
   }
 
-  String? _amountValidator(String v) => v.isEmpty || parseAmount(v) != null ? null : 'Enter a valid amount';
+  String? _amountValidator(String v) =>
+      v.isEmpty || parseAmount(v) != null ? null : 'Enter a valid amount';
 
   Widget _section(String x) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Text(
       x,
-      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: ink),
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w900,
+        color: ink,
+      ),
     ),
   );
 
-  Widget _field(String label, String key, {bool required = false, int maxLines = 1, TextInputType? keyboard, String? hint, String? prefix, int? maxLength, TextCapitalization caps = TextCapitalization.none, List<TextInputFormatter>? formatters, String? Function(String)? validator}) => TextFormField(
+  Widget _field(
+    String label,
+    String key, {
+    bool required = false,
+    int maxLines = 1,
+    TextInputType? keyboard,
+    String? hint,
+    String? prefix,
+    int? maxLength,
+    TextCapitalization caps = TextCapitalization.none,
+    List<TextInputFormatter>? formatters,
+    String? Function(String)? validator,
+  }) => TextFormField(
     controller: c[key],
     maxLines: maxLines,
     maxLength: maxLength,
     keyboardType: keyboard,
     textCapitalization: caps,
     inputFormatters: formatters,
-    decoration: fieldDecoration(required ? '$label *' : label, hint: hint).copyWith(prefixText: prefix, counterText: ''),
+    decoration: fieldDecoration(
+      required ? '$label *' : label,
+      hint: hint,
+    ).copyWith(prefixText: prefix, counterText: ''),
     validator: (raw) {
       final v = (raw ?? '').trim();
       if (required && v.isEmpty) return 'Required';
@@ -217,9 +370,19 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
     },
   );
 
-  Widget _dateTile(String label, DateTime? value, ValueChanged<DateTime> onPick, {required VoidCallback onClear}) => InkWell(
+  Widget _dateTile(
+    String label,
+    DateTime? value,
+    ValueChanged<DateTime> onPick, {
+    required VoidCallback onClear,
+  }) => InkWell(
     onTap: () async {
-      final d = await showDatePicker(context: context, firstDate: DateTime(1990), lastDate: DateTime(2100), initialDate: value ?? DateTime.now());
+      final d = await showDatePicker(
+        context: context,
+        firstDate: DateTime(1990),
+        lastDate: DateTime(2100),
+        initialDate: value ?? DateTime.now(),
+      );
       if (d != null) onPick(d);
     },
     borderRadius: BorderRadius.circular(16),
@@ -242,13 +405,20 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
               Expanded(
                 child: Text(
                   fmtDate(value),
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: ink),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                  ),
                 ),
               ),
               if (value != null)
                 InkWell(
                   onTap: onClear,
-                  child: const Icon(Icons.close_rounded, size: 16, color: muted),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: muted,
+                  ),
                 ),
             ],
           ),
@@ -258,7 +428,11 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
   );
 
   Future<void> _togglePassword() async {
-    if (!_showPassword && c['panPassword']!.text.isNotEmpty && !await confirmIdentity('Show the saved password')) return;
+    if (!_showPassword &&
+        c['panPassword']!.text.isNotEmpty &&
+        !await confirmIdentity('Show the saved password')) {
+      return;
+    }
     if (mounted) setState(() => _showPassword = !_showPassword);
   }
 
@@ -266,7 +440,9 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
     if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!(_form.currentState?.validate() ?? false)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fix the highlighted fields.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fix the highlighted fields.')),
+      );
       return;
     }
     setState(() => _saving = true);
@@ -291,7 +467,15 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
           sections: '',
           hearingPurpose: '',
           notes: '',
-          payments: [if (received > 0) Payment(id: state.newId(), date: DateTime.now(), amount: received, note: 'Received at engagement')],
+          payments: [
+            if (received > 0)
+              Payment(
+                id: state.newId(),
+                date: DateTime.now(),
+                amount: received,
+                note: 'Received at engagement',
+              ),
+          ],
         );
     final item = LegalCase(
       id: base.id,
@@ -321,19 +505,25 @@ class _CaseFormScreenState extends State<CaseFormScreen> {
       updates: base.updates,
       transfers: base.transfers,
       documents: base.documents,
+      updatedAt: base.updatedAt,
     );
     try {
-      await state.upsertCase(item);
+      await state.upsertCase(item, expectedGeneration: _generation);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not save: $e')));
     }
   }
 }
 
 class _UpperCase extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) => newValue.copyWith(text: newValue.text.toUpperCase());
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => newValue.copyWith(text: newValue.text.toUpperCase());
 }

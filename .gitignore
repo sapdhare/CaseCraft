@@ -46,3 +46,26 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Service secrets and local runtime
+.env
+.env.*
+!.env.example
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+/backend/instance/
+/config/dev.json
+/config/release.json
+*.pem
+*.p8
+*.key
+*.jks
+*.keystore
+/android/key.properties
+/android/local.properties
+.superpowers/
+
+/config/ios-dev.json
+
+**/build/
